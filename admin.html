@@ -141,7 +141,7 @@ function regOpenNow(st){if(st.regOpen===false)return false;if(st.regClose&&Date.
 const TABS=[["courses","المواد والجداول"],["sched","الإعدادات"],["summer","السمر كورس"],["roster","الطلاب"],["res","النتائج"],["log","اختيارات الطلاب"]];
 const esc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const DAYS=["","السبت","الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس"];
-function tab(id){document.querySelectorAll(".pane").forEach(p=>p.style.display=p.id=="p_"+id?"block":"none");document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t==id));if(id=="log")loadLog();if(id=="roster")loadR();if(id=="sched")loadSet();if(id=="summer")loadS();if(id=="courses")loadC()}
+let CURT=null;function tab(id,nop){if(!nop&&CURT!==null&&CURT!==id){try{history.pushState({t:id},"")}catch(e){}}else if(CURT===null){try{history.replaceState({t:id},"")}catch(e){}}CURT=id;document.querySelectorAll(".pane").forEach(p=>p.style.display=p.id=="p_"+id?"block":"none");document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t==id));if(id=="log")loadLog();if(id=="roster")loadR();if(id=="sched")loadSet();if(id=="summer")loadS();if(id=="courses")loadC()}
 tabs.className="tabs w";tabs.innerHTML=TABS.map(t=>'<button data-t="'+t[0]+'" onclick="tab(\''+t[0]+'\')">'+t[1]+'</button>').join("");
 function m(id,t,c){document.getElementById(id).innerHTML='<div class="msg '+c+'">'+t+'</div>'}
 async function aLogin(){const e=aMail.value.trim().toLowerCase(),p=aPass.value;
@@ -266,4 +266,6 @@ async function delAllR(){if(!RS.length)return;if(!confirm("سيتم حذف كل 
 
 try{const _e=localStorage.getItem("al_mail");if(_e)aMail.value=_e}catch(e){}
 
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script></body></html>
+window.addEventListener("popstate",()=>{const t=history.state&&history.state.t;if(t&&document.getElementById("v_panel").classList.contains("on"))tab(t,true)});
+
+if('serviceWorker' in navigator){const _had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_had&&!window._rl){window._rl=1;location.reload()}});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}))}</script></body></html>

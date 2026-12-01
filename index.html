@@ -151,7 +151,7 @@ async function cancelReg(){if(!await canReg("pMsg"))return;const y=yearSel.selec
  try{await persist();S.year=y;add("إلغاء التسجيل");pickList.querySelectorAll("input").forEach(i=>i.checked=false);msg("pMsg","تم إلغاء التسجيل. يمكنك التسجيل من جديد.","okm");updRegBtn()}catch(e){S.courses=old;msg("pMsg","تعذر الإلغاء. حاول مرة أخرى.","err")}}
 function updRegBtn(){const y=yearSel.selectedIndex+1;const sv=S.courses.filter(c=>c.dept==S.dept&&c.year==y).map(c=>c.n).sort().join("|");const cur=[...pickList.querySelectorAll("input:checked")].map(i=>i.value).sort().join("|");const done=sv!==""&&sv===cur;regBtn.textContent=done?"تم التسجيل":"تأكيد التسجيل";regBtn.disabled=done;regBtn.classList.toggle("done",done);cancelBtn.style.display=sv!==""?"inline-block":"none"}
 function renderPick(){const y=yearSel.selectedIndex+1;const mine=S.courses.filter(c=>c.dept==S.dept&&c.year==y).map(c=>c.n);
- pickList.innerHTML=S.all.filter(c=>c.dept==S.dept&&c.year==y).map(c=>'<label class="chk"><input type="checkbox" value="'+esc(c.name)+'"'+(mine.includes(c.name)?' checked':'')+'> '+esc(c.name)+'</label>').join("")||'<div class="msg info">لا توجد مواد مضافة لهذه الفرقة بعد.</div>';updRegBtn()}
+ pickList.innerHTML=S.all.filter(c=>c.dept==S.dept&&c.year==y&&(c.kind||"lec")=="lec").map(c=>'<label class="chk"><input type="checkbox" value="'+esc(c.name)+'"'+(mine.includes(c.name)?' checked':'')+'> '+esc(c.name)+'</label>').join("")||'<div class="msg info">لا توجد مواد مضافة لهذه الفرقة بعد.</div>';updRegBtn()}
 async function saveCourses(){if(!await canReg("pMsg"))return;const y=yearSel.selectedIndex+1;const v=[...pickList.querySelectorAll("input:checked")].map(i=>i.value);
  const keep=S.courses.filter(c=>!(c.dept==S.dept&&c.year==y));const old=S.courses.filter(c=>c.dept==S.dept&&c.year==y);
  S.courses=keep.concat(v.map(n=>old.find(o=>o.n==n)||{n,dept:S.dept,year:y,fail:false,retake:false}));S.year=y;
@@ -168,7 +168,7 @@ function schTab(t){SCT=t;renderSched()}
 async function renderSched(){const st=await DB.settings();S.all=await DB.courses();
  if(!st.released){schedBody.innerHTML='<div class="msg info">لم يتم نزول الجدول بعد.</div>';return}
  let sm=[];try{sm=await DB.summer()}catch(e){}sm=mineSum(sm).sort((a,b)=>a.name.localeCompare(b.name,"ar"));
- const def=c=>S.all.find(a=>a.dept==c.dept&&a.year==c.year&&a.name==c.n)||{};
+ const def=c=>S.all.find(a=>a.dept==c.dept&&a.year==c.year&&a.name==c.n&&(a.kind||"lec")=="lec")||{};const tm=d=>(d.time||"لم يحدد")+(d.time&&d.toTime?" - "+d.toTime:"");
  const gx=(d,p)=>({date:d[p+"Date"]||(st.exam==(p=="m"?"mid":"fin")?d.exDate:"")||"",time:d[p+"Time"]||(st.exam==(p=="m"?"mid":"fin")?d.exTime:"")||""});
  const T=[["lec","جدول المحاضرات"],["mid","جدول الميد ترم"],["fin","جدول الفاينال"],["sum","جدول السمر كورس"]];
  let h='<div class="tabs w">'+T.map(t=>'<button class="'+(SCT==t[0]?"on":"")+'" onclick="schTab(\''+t[0]+'\')">'+t[1]+'</button>').join("")+'</div>';
@@ -176,8 +176,8 @@ async function renderSched(){const st=await DB.settings();S.all=await DB.courses
  if(SCT=="sum"){h+=sm.length?th(["المادة","اليوم","الساعة","القاعة","ملاحظات"])+sm.map(c=>'<tr><td>'+esc(c.name)+(S.summer.includes(c.name)?' <span class="note">(مسجلة)</span>':'')+'</td><td>'+esc(c.day||"لم يحدد")+'</td><td>'+esc(c.time||"لم يحدد")+'</td><td>'+esc(c.hall||"لم تحدد")+'</td><td>'+esc(c.note||"")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="msg info">لم تعلن الإدارة مواد السمر كورس بعد.</div>'}
  else if(!S.courses.length)h+='<div class="msg info">سجل موادك أولاً ليظهر لك جدولك.</div>';
  else{h+='<p class="note" style="margin:0 0 6px">'+esc(S.name)+'</p>';
-  if(SCT=="lec")h+=th(["المادة","اليوم","الساعة","القاعة"])+S.courses.map(c=>{const d=def(c);return'<tr><td>'+esc(c.n)+'</td><td>'+esc(d.day||"لم يحدد")+'</td><td>'+esc(d.time||"لم يحدد")+'</td><td>'+esc(d.hall||"لم تحدد")+'</td></tr>'}).join("")+'</tbody></table></div>';
-  else{const p=SCT=="mid"?"m":"f";h+=th(["المادة","التاريخ","الساعة"])+S.courses.map(c=>{const x=gx(def(c),p);return'<tr><td>'+esc(c.n)+'</td><td>'+esc(fmtD(x.date)||"لم يحدد")+'</td><td>'+esc(x.time||"لم يحدد")+'</td></tr>'}).join("")+'</tbody></table></div>'}}
+  if(SCT=="lec")h+=th(["المادة","اليوم","الساعة","القاعة"])+S.courses.map(c=>{const d=def(c);return'<tr><td>'+esc(c.n)+'</td><td>'+esc(d.day||"لم يحدد")+'</td><td>'+esc(tm(d))+'</td><td>'+esc(d.hall||"لم تحدد")+'</td></tr>'}).join("")+'</tbody></table></div>';
+  else{const k=SCT=="mid"?"mid":"fin";const prs=S.courses.map(c=>c.dept+"|"+c.year);const L=S.all.filter(a=>a.kind==k&&prs.includes(a.dept+"|"+a.year)).sort((a,b)=>String(a.date||"").localeCompare(String(b.date||"")));h+=L.length?th(["المادة","التاريخ","اليوم","الساعة"])+L.map(c=>'<tr><td>'+esc(c.name)+'</td><td>'+esc(fmtD(c.date)||"لم يحدد")+'</td><td>'+esc(c.day||"لم يحدد")+'</td><td>'+esc(tm(c))+'</td></tr>').join("")+'</tbody></table></div>':'<div class="msg info">لم تعلن الإدارة هذا الجدول بعد.</div>'}}
  schedBody.innerHTML=h;add("عرض الجدول")}
 async function showRes(){const s=normSeat(resSeat.value);if(!s)return msg("resOut","أدخل رقم الجلوس","err");
  let r=null;try{r=await DB.result(s)}catch(e){}

@@ -132,7 +132,7 @@ function back(){if(history.state&&history.state.a)history.back();else doBack()}
 window.addEventListener("popstate",()=>{if(S.stack.length>1)doBack()});
 function doBack(){S.stack.pop();const v=S.stack[S.stack.length-1]||"home";if(v=="mycourses")renderMy();show(v)}
 function msg(id,t,c){document.getElementById(id).innerHTML='<div class="msg '+c+'">'+t+'</div>'}
-function add(t){DB.addChoice({name:S.name||"(بدون اسم)",dept:S.dept,year:S.year?YN[S.year-1]:"",action:t,ts:new Date().toISOString()}).catch(()=>{})}
+async function add(t){try{await DB.addChoice({name:S.name||"(بدون اسم)",dept:S.dept,year:S.year?YN[S.year-1]:"",action:t,ts:new Date().toISOString(),rid:await rkey(S.nid||"")})}catch(e){}}
 function persist(){return DB.saveStudent(S.nid,{name:S.name,courses:S.courses,summer:S.summer})}
 async function canReg(id){const st=await DB.settings();if(regOpenNow(st))return true;msg(id,"التسجيل مغلق حالياً.","err");return false}
 async function login(auto){const nm=rName.value.replace(/\s+/g," ").trim();const n=normDigits(rNid.value).replace(/[^0-9]/g,"");

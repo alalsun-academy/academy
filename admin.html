@@ -82,9 +82,9 @@ th{background:linear-gradient(180deg,#e9edf5,#d5dcea);color:var(--navy)}
 <div id="mapBox"></div><div id="rMsg"></div></div>
 
 <div class="card pane" id="p_log"><h2>اختيارات الطلاب</h2>
-<div class="steps"><b>الخطوات:</b><ol><li>يظهر هنا صف واحد لكل طالب، وهو آخر اختيار نهائي له.</li><li>اضغط "تنزيل ملف إكسل" لحفظ القائمة.</li></ol></div>
+<div class="steps"><b>الخطوات:</b><ol><li>يظهر هنا صف واحد لكل طالب، وفيه ما أكده الطالب بزر تأكيد التسجيل فقط.</li><li>اضغط "تنزيل ملف إكسل" لحفظ القائمة.</li></ol></div>
 <button class="btn" style="margin:0 0 8px" onclick="dl()">تنزيل ملف إكسل (CSV)</button>
-<div class="wrap"><table><thead><tr><th>الطالب</th><th>القسم</th><th>الفرقة</th><th>الاختيار</th></tr></thead><tbody id="lBody"></tbody></table></div></div>
+<div class="wrap"><table><thead><tr><th>الطالب</th><th>القسم</th><th>الفرقة</th><th>المواد التي اختارها</th></tr></thead><tbody id="lBody"></tbody></table></div></div>
 <button class="back" onclick="DB.logout();location.reload()" style="margin-top:12px">تسجيل الخروج</button>
 </div>
 </main><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script><script>const FIREBASE_CONFIG = {"apiKey": "AIzaSyBrwG1ks5juWEuifUyLMGYpy9l_y3FRFBo", "authDomain": "alalsun-academy.firebaseapp.com", "projectId": "alalsun-academy", "storageBucket": "alalsun-academy.firebasestorage.app", "messagingSenderId": "332711960067", "appId": "1:332711960067:web:ba30597ade2c56c09af836"};
@@ -229,7 +229,7 @@ async function upRes(){if(!PRI)return;const all={};
  const l=Object.values(all).filter(x=>x.rows.length);if(!l.length)return m("rMsg","لا توجد نتائج صالحة في الملف","err");
  try{await DB.setResults(l);m("rMsg","تم رفع نتائج "+l.length+" طالب","okm")}catch(e){m("rMsg","تعذر الرفع","err")}}
 let LOG=[];
-async function loadLog(){const all=(await DB.choices()).filter(r=>/^(رغبة|تسجيل مواد|سمر كورس|إعادة مادة|حذف مادة)/.test(String(r.action||""))).sort((a,b)=>(a.ts<b.ts?1:-1));const seen={};LOG=[];all.forEach(r=>{const k=r.rid||("n:"+r.name);if(!seen[k]){seen[k]=1;LOG.push(r)}});lBody.innerHTML=LOG.map(r=>"<tr><td>"+esc(r.name)+"</td><td>"+esc(r.dept||"")+"</td><td>"+esc(r.year||"")+"</td><td>"+esc(r.action)+"</td></tr>").join("")||"<tr><td colspan=4>لا توجد بيانات</td></tr>"}
+async function loadLog(){const all=(await DB.choices()).filter(r=>/^(تسجيل مواد|سمر كورس)/.test(String(r.action||""))).sort((a,b)=>(a.ts<b.ts?1:-1));const seen={};LOG=[];all.forEach(r=>{const k=r.rid||("n:"+r.name);const kind=String(r.action).indexOf("سمر")==0?"s":"r";if(!seen[k]){seen[k]={row:Object.assign({},r),r:kind=="r",s:kind=="s"};LOG.push(seen[k].row)}else{const o=seen[k];if(!o[kind]){o[kind]=true;o.row.action+=" | "+r.action}}});lBody.innerHTML=LOG.map(r=>"<tr><td>"+esc(r.name)+"</td><td>"+esc(r.dept||"")+"</td><td>"+esc(r.year||"")+"</td><td>"+String(r.action).split(" | ").map(x=>esc(x.replace(/^تسجيل مواد:\s*/,""))).join("<br>")+"</td></tr>").join("")||"<tr><td colspan=4>لا توجد بيانات</td></tr>"}
 function dl(){const t="\uFEFFالطالب,القسم,الفرقة,الاختيار,الوقت\n"+LOG.map(r=>[r.name,r.dept,r.year,r.action,r.ts].map(x=>'"'+String(x||"").replace(/"/g,'""')+'"').join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/csv"}));a.download="students.csv";a.click()}
 
 let RS=[],RP=[];

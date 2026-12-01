@@ -41,11 +41,11 @@ th{background:linear-gradient(180deg,#e9edf5,#d5dcea);color:var(--navy)}
 <div class="row"><select id="cDept" onchange="loadC()"></select><select id="cYear" onchange="loadC()"><option value="1">الفرقة الأولى</option><option value="2">الفرقة الثانية</option></select></div><label>نوع الجدول الذي تدخله</label><select id="cType" onchange="loadC()"><option value="lec">جدول المحاضرات</option><option value="mid">جدول الميد ترم</option><option value="fin">جدول الفاينال</option></select>
 <input id="cName" placeholder="اسم المادة" style="margin-top:8px"><button class="btn" onclick="addC()">إضافة مادة</button>
 <p class="note">بعد إضافة المادة، أدخل بياناتها في البطاقة أدناه (كل شيء يحفظ تلقائياً). تظهر هنا مواد القسم والفرقة المختارين فقط.</p>
-<div id="cBody"></div><div id="cMsg"></div></div>
+<div id="cBody"></div><div id="cPub"></div><div id="cMsg"></div></div>
 
 <div class="card pane" id="p_sched"><h2>الإعدادات والجداول</h2>
-<div class="steps"><b>الخطوات:</b><ol><li>اختر "حالة الجدول": "نزل" ليظهر الجدول للطلاب، أو "لم ينزل" لإخفائه.</li><li>اختر حالة التسجيل (مفتوح أو مغلق)، ويمكنك تحديد وقت لإغلاقه تلقائياً.</li><li>اكتب درجة النجاح (مثلاً 50) ثم اضغط "حفظ".</li><li>أسفل الصفحة يمكنك عرض الجدول وتنزيله كصورة أو طباعته.</li></ol></div>
-<label>حالة الجدول</label><select id="sRel"><option value="0">لم ينزل</option><option value="1">نزل</option></select>
+<div class="steps"><b>الخطوات:</b><ol><li>جداول المحاضرات والميد ترم والفاينال تنزل للطلاب من زر "إضافة الجدول" في صفحة "المواد والجداول". هنا اختر "حالة جدول السمر كورس": "نزل" ليظهر للطلاب، أو "لم ينزل" لإخفائه.</li><li>اختر حالة التسجيل (مفتوح أو مغلق)، ويمكنك تحديد وقت لإغلاقه تلقائياً.</li><li>اكتب درجة النجاح (مثلاً 50) ثم اضغط "حفظ".</li><li>أسفل الصفحة يمكنك عرض الجدول وتنزيله كصورة أو طباعته.</li></ol></div>
+<label>حالة جدول السمر كورس</label><select id="sRel"><option value="0">لم ينزل</option><option value="1">نزل</option></select>
 
 <label>حالة التسجيل</label><select id="sReg"><option value="1">مفتوح</option><option value="0">مغلق</option></select>
 <label>إغلاق التسجيل تلقائياً في (اختياري)</label><input type="datetime-local" id="sClose">
@@ -159,7 +159,8 @@ DB.onAuth((ok,why)=>{document.getElementById("v_load").classList.remove("on");if
 const DEPTS=["حاسب آلي وتكنولوجيا المعلومات","تمريض","تحاليل طبية","مساحة وأراضي"];
 smDept.innerHTML='<option value="">كل الأقسام</option>'+DEPTS.map(d=>"<option>"+d+"</option>").join("");rnDept.innerHTML=cDept.innerHTML=eDept.innerHTML=DEPTS.map(d=>"<option>"+d+"</option>").join("");
 let CS=[];
-async function loadC(){CS=(await DB.courses()).sort((a,b)=>(a.dept+a.year+a.name).localeCompare(b.dept+b.year+b.name,"ar"));
+async function loadC(){try{const st=await DB.settings();const on=!!st["rel_"+cType.value];cPub.innerHTML=on?"<div class='msg okm'>هذا الجدول منشور للطلاب الآن. أي تعديل تكتبه يظهر لهم مباشرة.<br><button class='x' style='margin-top:8px' onclick='pubSched(false)'>إخفاء الجدول عن الطلاب</button></div>":"<button class='btn' onclick='pubSched(true)'>إضافة الجدول</button><p class='note'>اضغط \"إضافة الجدول\" بعد الانتهاء من كتابة المواد، ليظهر هذا الجدول للطلاب.</p>"}catch(e){}
+CS=(await DB.courses()).sort((a,b)=>(a.dept+a.year+a.name).localeCompare(b.dept+b.year+b.name,"ar"));
  const f=(i,k,l,t,ph)=>"<div><label>"+l+"</label><input class='sm' "+(t?"type='"+t+"' ":"")+"value=\""+esc(CS[i][k]||"")+"\" onchange=\"updC("+i+",'"+k+"',this.value)\"></div>";
  const L=CS.map((c,i)=>[c,i]).filter(x=>x[0].dept==cDept.value&&x[0].year==+cYear.value&&(x[0].kind||"lec")==cType.value);
  cBody.innerHTML=L.length?L.map(x=>{const c=x[0],i=x[1];return "<div class='cc'><h3>"+esc(c.name)+"</h3><div class='g2'>"+(cType.value=="lec"?"<div><label>اليوم</label><select class='sm' onchange=\"updC("+i+",'day',this.value)\">"+DAYS.map(d=>"<option"+(d==(c.day||"")?" selected":"")+">"+d+"</option>").join("")+"</select></div>"+f(i,"time","من الساعة")+f(i,"toTime","إلى الساعة")+f(i,"hall","القاعة"):f(i,"date","التاريخ","date")+"<div><label>اليوم</label><select class='sm' onchange=\"updC("+i+",'day',this.value)\">"+DAYS.map(d=>"<option"+(d==(c.day||"")?" selected":"")+">"+d+"</option>").join("")+"</select></div>"+f(i,"time","من الساعة")+f(i,"toTime","إلى الساعة"))+"</div><button class='x' style='margin-top:8px' onclick='delC("+i+")'>حذف المادة</button></div>"}).join(""):"<div class='msg info'>لا توجد مواد لهذا القسم والفرقة بعد. اكتب اسم المادة بالأعلى واضغط إضافة.</div>"}
@@ -174,7 +175,7 @@ async function updS(i,k,v){const c=SM[i];c[k]=v;const{id,...d}=c;try{await DB.sa
 async function addS(){if(!smName.value.trim())return;await DB.addSummer({name:smName.value.trim(),dept:smDept.value,year:+smYear.value});smName.value="";loadS()}
 async function delS(id){await DB.delSummer(id);loadS()}
 async function loadSet(){const s=await DB.settings();sRel.value=s.released?"1":"0";sReg.value=s.regOpen===false?"0":"1";sClose.value=s.regClose||"";sPass.value=s.pass||50}
-async function saveSet(){try{await DB.setSettings({released:sRel.value=="1",exam:"none",regOpen:sReg.value=="1",regClose:sClose.value||"",pass:+normDigits(sPass.value)||50});m("sMsg","تم الحفظ","okm")}catch(e){m("sMsg","تعذر الحفظ","err")}}
+async function saveSet(){try{await DB.setSettings(Object.assign({},await DB.settings(),{released:sRel.value=="1",exam:"none",regOpen:sReg.value=="1",regClose:sClose.value||"",pass:+normDigits(sPass.value)||50}));m("sMsg","تم الحفظ","okm")}catch(e){m("sMsg","تعذر الحفظ","err")}}
 async function prevEx(){const t=eType.value;const all=(await DB.courses()).filter(c=>c.dept==eDept.value&&c.year==eYear.value&&(c.kind||"lec")==t);const ex=t!="lec";
  const tm=c=>(c.time||"")+(c.toTime?" - "+c.toTime:"");
  const rows=all.filter(c=>c.day||c.time||c.hall||c.date).sort((a,b)=>ex?String(a.date||"").localeCompare(String(b.date||"")):DAYS.indexOf(a.day)-DAYS.indexOf(b.day));
@@ -269,5 +270,7 @@ async function delAllR(){if(!RS.length)return;if(!confirm("سيتم حذف كل 
 try{const _e=localStorage.getItem("al_mail");if(_e)aMail.value=_e}catch(e){}
 
 window.addEventListener("popstate",()=>{const t=history.state&&history.state.t;if(t&&document.getElementById("v_panel").classList.contains("on"))tab(t,true)});
+
+async function pubSched(on){try{const st=await DB.settings();st["rel_"+cType.value]=on;await DB.setSettings(st);m("cMsg",on?"تمت إضافة الجدول وأصبح ظاهراً للطلاب":"تم إخفاء الجدول عن الطلاب","okm");loadC()}catch(e){m("cMsg","تعذر الحفظ","err")}}
 
 if('serviceWorker' in navigator){const _had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_had&&!window._rl){window._rl=1;location.reload()}});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}))}</script></body></html>

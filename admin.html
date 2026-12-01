@@ -44,11 +44,12 @@ th{background:linear-gradient(180deg,#e9edf5,#d5dcea);color:var(--navy)}
 <div id="cBody"></div><div id="cPub"></div><div id="cMsg"></div></div>
 
 <div class="card pane" id="p_sched"><h2>الإعدادات والجداول</h2>
-<div class="steps"><b>الخطوات:</b><ol><li>جداول المحاضرات والميد ترم والفاينال تنزل للطلاب من زر "إضافة الجدول" في صفحة "المواد والجداول". هنا اختر "حالة جدول السمر كورس": "نزل" ليظهر للطلاب، أو "لم ينزل" لإخفائه.</li><li>اختر حالة التسجيل (مفتوح أو مغلق)، ويمكنك تحديد وقت لإغلاقه تلقائياً.</li><li>اكتب درجة النجاح (مثلاً 50) ثم اضغط "حفظ".</li><li>أسفل الصفحة يمكنك عرض الجدول وتنزيله كصورة أو طباعته.</li></ol></div>
+<div class="steps"><b>الخطوات:</b><ol><li>جداول المحاضرات والميد ترم والفاينال تنزل للطلاب من زر "إضافة الجدول" في صفحة "المواد والجداول". هنا اختر "حالة جدول السمر كورس": "نزل" ليظهر للطلاب، أو "لم ينزل" لإخفائه.</li><li>اختر حالة تسجيل المواد وحالة تسجيل السمر كورس (مفتوح أو مغلق)، ويمكنك تحديد وقت لإغلاق تسجيل المواد تلقائياً. عند الإغلاق يظهر للطالب زر رمادي مكتوب عليه "التسجيل مقفول".</li><li>اكتب درجة النجاح (مثلاً 50) ثم اضغط "حفظ".</li><li>أسفل الصفحة يمكنك عرض الجدول وتنزيله كصورة أو طباعته.</li></ol></div>
 <label>حالة جدول السمر كورس</label><select id="sRel"><option value="0">لم ينزل</option><option value="1">نزل</option></select>
 
-<label>حالة التسجيل</label><select id="sReg"><option value="1">مفتوح</option><option value="0">مغلق</option></select>
-<label>إغلاق التسجيل تلقائياً في (اختياري)</label><input type="datetime-local" id="sClose">
+<label>حالة تسجيل المواد</label><select id="sReg"><option value="1">مفتوح</option><option value="0">مغلق</option></select>
+<label>حالة تسجيل السمر كورس</label><select id="sSum"><option value="1">مفتوح</option><option value="0">مغلق</option></select>
+<label>إغلاق تسجيل المواد تلقائياً في (اختياري)</label><input type="datetime-local" id="sClose">
 <label>درجة النجاح</label><input id="sPass" inputmode="numeric" value="50">
 <button class="btn" onclick="saveSet()">حفظ</button><div id="sMsg"></div>
 <h2 style="margin-top:18px">تصدير الجدول</h2>
@@ -174,8 +175,8 @@ async function loadS(){SM=(await DB.summer()).sort((x,y)=>x.name.localeCompare(y
 async function updS(i,k,v){const c=SM[i];c[k]=v;const{id,...d}=c;try{await DB.saveSummer(id,d);m("smMsg","تم الحفظ","okm")}catch(e){m("smMsg","تعذر الحفظ","err")}}
 async function addS(){if(!smName.value.trim())return;await DB.addSummer({name:smName.value.trim(),dept:smDept.value,year:+smYear.value});smName.value="";loadS()}
 async function delS(id){await DB.delSummer(id);loadS()}
-async function loadSet(){const s=await DB.settings();sRel.value=s.released?"1":"0";sReg.value=s.regOpen===false?"0":"1";sClose.value=s.regClose||"";sPass.value=s.pass||50}
-async function saveSet(){try{await DB.setSettings(Object.assign({},await DB.settings(),{released:sRel.value=="1",exam:"none",regOpen:sReg.value=="1",regClose:sClose.value||"",pass:+normDigits(sPass.value)||50}));m("sMsg","تم الحفظ","okm")}catch(e){m("sMsg","تعذر الحفظ","err")}}
+async function loadSet(){const s=await DB.settings();sRel.value=s.released?"1":"0";sReg.value=s.regOpen===false?"0":"1";sSum.value=s.sumOpen===false?"0":"1";sClose.value=s.regClose||"";sPass.value=s.pass||50}
+async function saveSet(){try{await DB.setSettings(Object.assign({},await DB.settings(),{released:sRel.value=="1",exam:"none",regOpen:sReg.value=="1",sumOpen:sSum.value=="1",regClose:sClose.value||"",pass:+normDigits(sPass.value)||50}));m("sMsg","تم الحفظ","okm")}catch(e){m("sMsg","تعذر الحفظ","err")}}
 async function prevEx(){const t=eType.value;const all=(await DB.courses()).filter(c=>c.dept==eDept.value&&c.year==eYear.value&&(c.kind||"lec")==t);const ex=t!="lec";
  const tm=c=>(c.time||"")+(c.toTime?" - "+c.toTime:"");
  const rows=all.filter(c=>c.day||c.time||c.hall||c.date).sort((a,b)=>ex?String(a.date||"").localeCompare(String(b.date||"")):DAYS.indexOf(a.day)-DAYS.indexOf(b.day));
@@ -231,7 +232,7 @@ async function upRes(){if(!PRI)return;const all={};
  const l=Object.values(all).filter(x=>x.rows.length);if(!l.length)return m("rMsg","لا توجد نتائج صالحة في الملف","err");
  try{await DB.setResults(l);m("rMsg","تم رفع نتائج "+l.length+" طالب","okm")}catch(e){m("rMsg","تعذر الرفع","err")}}
 let LOG=[];
-async function loadLog(){const all=(await DB.choices()).filter(r=>/^(تسجيل مواد|سمر كورس|إلغاء التسجيل)/.test(String(r.action||""))).sort((a,b)=>(a.ts<b.ts?1:-1));const g={};all.forEach(r=>{const k="n:"+String(r.name||"").replace(/\s+/g," ").trim();const kind=String(r.action).indexOf("سمر")==0?"s":"r";const o=g[k]||(g[k]={});if(!o[kind])o[kind]=r});LOG=[];Object.values(g).forEach(o=>{const p=[];let base=null;if(o.r&&String(o.r.action).indexOf("إلغاء")!=0){p.push(o.r.action);base=o.r}if(o.s){p.push(o.s.action);base=base||o.s}if(base)LOG.push(Object.assign({},base,{action:p.join(" | ")}))});
+async function loadLog(){const all=(await DB.choices()).filter(r=>/^(تسجيل مواد|سمر كورس|إلغاء التسجيل|إلغاء سمر كورس)/.test(String(r.action||""))).sort((a,b)=>(a.ts<b.ts?1:-1));const g={};all.forEach(r=>{const k="n:"+String(r.name||"").replace(/\s+/g," ").trim();const kind=/^(سمر|إلغاء سمر)/.test(String(r.action))?"s":"r";const o=g[k]||(g[k]={});if(!o[kind])o[kind]=r});LOG=[];Object.values(g).forEach(o=>{const p=[];let base=null;if(o.r&&String(o.r.action).indexOf("إلغاء")!=0){p.push(o.r.action);base=o.r}if(o.s&&String(o.s.action).indexOf("إلغاء")!=0){p.push(o.s.action);base=base||o.s}if(base)LOG.push(Object.assign({},base,{action:p.join(" | ")}))});
 lBody.innerHTML=LOG.map(r=>"<tr><td>"+esc(r.name)+"</td><td>"+esc(r.dept||"")+"</td><td>"+esc(r.year||"")+"</td><td>"+String(r.action).split(" | ").sort((a,b)=>(a.indexOf("سمر")==0)-(b.indexOf("سمر")==0)).map(x=>esc(x.replace(/^تسجيل مواد:\s*/,""))).join("<br>")+"</td></tr>").join("")||"<tr><td colspan=4>لا توجد بيانات</td></tr>"}
 function dl(){const t="\uFEFFالطالب,القسم,الفرقة,الاختيار,الوقت\n"+LOG.map(r=>[r.name,r.dept,r.year,r.action,r.ts].map(x=>'"'+String(x||"").replace(/"/g,'""')+'"').join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/csv"}));a.download="students.csv";a.click()}
 

@@ -62,7 +62,7 @@ th{background:linear-gradient(180deg,#e9edf5,#d5dcea);color:var(--navy)}
 <h2>الجدول</h2><div id="schedBody"></div></div></div>
 
 <div class="view" id="v_summer"><div class="card"><button class="back" onclick="back()">← رجوع</button>
-<h2>مواد السمر كورس</h2><div id="sumList"></div><button class="btn" id="sumBtn" onclick="saveSummer()">تأكيد التسجيل</button><div id="sumMsg"></div></div></div>
+<h2>مواد السمر كورس</h2><div id="sumList"></div><button class="btn" id="sumBtn" onclick="saveSummer()">تأكيد التسجيل</button><div style="text-align:center;margin-top:10px"><button class="cancelReg" id="sumCancel" onclick="cancelSummer()" style="display:none">إلغاء التسجيل</button></div><div id="sumMsg"></div></div></div>
 
 <div class="view" id="v_res"><div class="card"><button class="back" onclick="back()">← رجوع</button>
 <h2>النتيجة</h2>
@@ -134,7 +134,7 @@ function doBack(){S.stack.pop();const v=S.stack[S.stack.length-1]||"home";if(v==
 function msg(id,t,c){document.getElementById(id).innerHTML='<div class="msg '+c+'">'+t+'</div>'}
 async function add(t){try{await DB.addChoice({name:S.name||"(بدون اسم)",dept:S.dept,year:S.year?YN[S.year-1]:"",action:t,ts:new Date().toISOString(),rid:await rkey(S.nid||"")})}catch(e){}}
 function persist(){return DB.saveStudent(S.nid,{name:S.name,courses:S.courses,summer:S.summer})}
-async function canReg(id){const st=await DB.settings();if(regOpenNow(st))return true;msg(id,"التسجيل مغلق حالياً.","err");return false}
+async function canReg(id,t){const st=await DB.settings();if(t=="sum"?st.sumOpen!==false:regOpenNow(st))return true;msg(id,"التسجيل مغلق حالياً.","err");return false}
 async function login(auto){const nm=rName.value.replace(/\s+/g," ").trim();const n=normDigits(rNid.value).replace(/[^0-9]/g,"");
  if(!nm)return msg("rMsg","يرجى إدخال الاسم.","err");
  if(!n)return msg("rMsg","يرجى إدخال الرقم القومي.","err");
@@ -145,11 +145,12 @@ async function login(auto){const nm=rName.value.replace(/\s+/g," ").trim();const
  hello.textContent="مرحباً";S.all=await DB.courses();try{localStorage.setItem("al_sess",JSON.stringify({name:nm,nid:n}))}catch(e){}if(auto!==true)add("دخول");S.stack=["home"];show("home")}catch(e){msg("rMsg",navigator.onLine===false?"لا يوجد اتصال بالإنترنت. تحقق من الاتصال ثم أعد المحاولة.":"تعذر الاتصال بالخادم. أعد المحاولة بعد قليل.","err")}}
 function depts(){return["حاسب آلي وتكنولوجيا المعلومات","تمريض","تحاليل طبية","مساحة وأراضي"]}
 async function renderDepts(){S.all=await DB.courses();const st=await DB.settings();deptNote.innerHTML=regOpenNow(st)?"":'<div class="msg err">التسجيل مغلق حالياً.</div>';deptList.innerHTML=depts().map(d=>'<button class="opt" data-d="'+d+'">'+d+'</button>').join("");deptList.querySelectorAll("button").forEach(b=>b.onclick=()=>pickDept(b.dataset.d))}
-function pickDept(d){S.dept=d;deptTitle.textContent=d;pMsg.innerHTML="";renderPick();S.stack.push("reg2");try{history.pushState({a:1},"")}catch(e){}show("reg2")}
+async function chkClosed(){try{const st=await DB.settings();S.closed=!regOpenNow(st);S.sumClosed=st.sumOpen===false}catch(e){}}
+function pickDept(d){S.dept=d;chkClosed().then(()=>{try{updRegBtn()}catch(e){}});deptTitle.textContent=d;pMsg.innerHTML="";renderPick();S.stack.push("reg2");try{history.pushState({a:1},"")}catch(e){}show("reg2")}
 async function cancelReg(){if(!await canReg("pMsg"))return;const y=yearSel.selectedIndex+1;if(!S.courses.some(c=>c.dept==S.dept&&c.year==y))return;
  const keep=S.courses.filter(c=>!(c.dept==S.dept&&c.year==y));const old=S.courses;S.courses=keep;
  try{await persist();S.year=y;add("إلغاء التسجيل");pickList.querySelectorAll("input").forEach(i=>i.checked=false);msg("pMsg","تم إلغاء التسجيل. يمكنك التسجيل من جديد.","okm");updRegBtn()}catch(e){S.courses=old;msg("pMsg","تعذر الإلغاء. حاول مرة أخرى.","err")}}
-function updRegBtn(){const y=yearSel.selectedIndex+1;const sv=S.courses.filter(c=>c.dept==S.dept&&c.year==y).map(c=>c.n).sort().join("|");const cur=[...pickList.querySelectorAll("input:checked")].map(i=>i.value).sort().join("|");const done=sv!==""&&sv===cur;regBtn.textContent=done?"تم التسجيل":"تأكيد التسجيل";regBtn.disabled=done;regBtn.classList.toggle("done",done);cancelBtn.style.display=sv!==""?"inline-block":"none"}
+function updRegBtn(){const y=yearSel.selectedIndex+1;const sv=S.courses.filter(c=>c.dept==S.dept&&c.year==y).map(c=>c.n).sort().join("|");const cur=[...pickList.querySelectorAll("input:checked")].map(i=>i.value).sort().join("|");const done=sv!==""&&sv===cur;const cl=!!S.closed;regBtn.textContent=cl?"التسجيل مقفول":(done?"تم التسجيل":"تأكيد التسجيل");regBtn.disabled=cl||done;regBtn.classList.toggle("done",cl||done);cancelBtn.style.display=(!cl&&sv!=="")?"inline-block":"none"}
 function renderPick(){const y=yearSel.selectedIndex+1;const mine=S.courses.filter(c=>c.dept==S.dept&&c.year==y).map(c=>c.n);
  pickList.innerHTML=S.all.filter(c=>c.dept==S.dept&&c.year==y&&(c.kind||"lec")=="lec").map(c=>'<label class="chk"><input type="checkbox" value="'+esc(c.name)+'"'+(mine.includes(c.name)?' checked':'')+'> '+esc(c.name)+'</label>').join("")||'<div class="msg info">لا توجد مواد مضافة لهذه الفرقة بعد.</div>';updRegBtn()}
 async function saveCourses(){if(!await canReg("pMsg"))return;const y=yearSel.selectedIndex+1;const v=[...pickList.querySelectorAll("input:checked")].map(i=>i.value);
@@ -160,9 +161,12 @@ function renderMy(){mMsg.innerHTML="";if(!S.courses.length){myList.innerHTML='<d
  myList.innerHTML=S.courses.map((c,i)=>'<div class="crs"><span onclick="retake('+i+')">'+(c.fail?'<span class="dot"></span>':'')+'<span class="'+(c.fail?'fail':'')+'">'+esc(c.n)+'</span><br><small>'+esc(c.dept)+' - '+YN[c.year-1]+(c.retake?' - تم تسجيل إعادة':(c.fail?' - راسب، اضغط لتسجيل الإعادة':''))+'</small></span><button class="x" onclick="delMy('+i+')">حذف</button></div>').join("")}
 async function retake(i){const c=S.courses[i];if(!c.fail||c.retake)return;if(!await canReg("mMsg"))return;c.retake=true;await persist();add("إعادة مادة: "+c.n);renderMy();msg("mMsg","تم تسجيل إعادة "+c.n,"okm")}
 async function delMy(i){if(!await canReg("mMsg"))return;const c=S.courses[i];if(!confirm("حذف المادة من تسجيلك؟"))return;S.courses.splice(i,1);await persist();add("حذف مادة: "+c.n);renderMy();msg("mMsg","تم حذف المادة","okm")}
-async function renderSummer(){sumMsg.innerHTML="";S.sum=mineSum(await DB.summer());
- sumList.innerHTML=S.sum.map(c=>'<label class="chk"><input type="checkbox" value="'+esc(c.name)+'"'+(S.summer.includes(c.name)?' checked':'')+'> '+esc(c.name)+'</label>').join("")||'<div class="msg info">لا توجد مواد سمر كورس حالياً.</div>';sumBtn.style.display=S.sum.length?"block":"none"}
-async function saveSummer(){if(!await canReg("sumMsg"))return;S.summer=[...sumList.querySelectorAll("input:checked")].map(i=>i.value);await persist();add("سمر كورس: "+(S.summer.join("، ")||"لا شيء"));msg("sumMsg","تم حفظ التسجيل","okm")}
+async function renderSummer(){sumMsg.innerHTML="";await chkClosed();S.sum=mineSum(await DB.summer());
+ sumList.innerHTML=S.sum.map(c=>'<label class="chk"><input type="checkbox" value="'+esc(c.name)+'"'+(S.summer.includes(c.name)?' checked':'')+'> '+esc(c.name)+'</label>').join("")||'<div class="msg info">لا توجد مواد سمر كورس حالياً.</div>';sumBtn.style.display=S.sum.length?"block":"none";updSumBtn()}
+function updSumBtn(){const sv=mineSum2().slice().sort().join("|");const cur=[...sumList.querySelectorAll("input:checked")].map(i=>i.value).sort().join("|");const done=sv!==""&&sv===cur;const cl=!!S.sumClosed;sumBtn.textContent=cl?"التسجيل مقفول":(done?"تم التسجيل":"تأكيد التسجيل");sumBtn.disabled=cl||done;sumBtn.classList.toggle("done",cl||done);sumCancel.style.display=(!cl&&sv!=="")?"inline-block":"none"}
+function mineSum2(){const names=(S.sum||[]).map(c=>c.name);return S.summer.filter(n=>names.includes(n))}
+async function saveSummer(){if(!await canReg("sumMsg","sum"))return;const old=S.summer;S.summer=[...sumList.querySelectorAll("input:checked")].map(i=>i.value);try{await persist();add("سمر كورس: "+(S.summer.join("، ")||"لا شيء"));msg("sumMsg","تم حفظ التسجيل","okm");updSumBtn()}catch(e){S.summer=old;msg("sumMsg","تعذر الحفظ. حاول مرة أخرى.","err")}}
+async function cancelSummer(){if(!await canReg("sumMsg","sum"))return;if(!mineSum2().length)return;const old=S.summer;S.summer=[];try{await persist();add("إلغاء سمر كورس");sumList.querySelectorAll("input").forEach(i=>i.checked=false);msg("sumMsg","تم إلغاء التسجيل. يمكنك التسجيل من جديد.","okm");updSumBtn()}catch(e){S.summer=old;msg("sumMsg","تعذر الإلغاء. حاول مرة أخرى.","err")}}
 let SCT="lec";
 function schTab(t){SCT=t;renderSched()}
 async function renderSched(){const st=await DB.settings();S.all=await DB.courses();

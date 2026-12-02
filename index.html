@@ -52,7 +52,7 @@ th{background:linear-gradient(180deg,#e9edf5,#d5dcea);color:var(--navy)}
 <div class="view" id="v_reg2"><div class="card"><button class="back" onclick="back()">← رجوع</button>
 <h2 id="deptTitle"></h2>
 <label>الفرقة</label><select id="yearSel" onchange="renderPick()"><option>الفرقة الأولى</option><option>الفرقة الثانية</option></select>
-<h2 style="margin-top:14px;font-size:16px">تسجيل المواد</h2><div id="pickList" onchange="pMsg.innerHTML='';updRegBtn()"></div>
+<h2 style="margin-top:14px;font-size:16px">تسجيل المواد</h2><div id="closeInfo" class="note"></div><div id="pickList" onchange="pMsg.innerHTML='';updRegBtn()"></div>
 <button class="btn" id="regBtn" onclick="saveCourses()">تأكيد التسجيل</button><div style="text-align:center;margin-top:10px"><button class="cancelReg" id="cancelBtn" onclick="cancelReg()" style="display:none">إلغاء التسجيل</button></div><div id="pMsg"></div></div></div>
 
 <div class="view" id="v_mycourses"><div class="card"><button class="back" onclick="back()">← رجوع</button>
@@ -145,7 +145,8 @@ async function login(auto){const nm=rName.value.replace(/\s+/g," ").trim();const
  hello.textContent="مرحباً";S.all=await DB.courses();S.courses=S.courses.filter(c=>S.all.some(a=>(a.kind||"lec")=="lec"&&a.name==c.n&&a.dept==c.dept&&a.year==c.year));try{localStorage.setItem("al_sess",JSON.stringify({name:nm,nid:n}))}catch(e){}if(auto!==true)add("دخول");S.stack=["home"];show("home")}catch(e){msg("rMsg",navigator.onLine===false?"لا يوجد اتصال بالإنترنت. تحقق من الاتصال ثم أعد المحاولة.":"تعذر الاتصال بالخادم. أعد المحاولة بعد قليل.","err")}}
 function depts(){return["حاسب آلي وتكنولوجيا المعلومات","تمريض","تحاليل طبية","مساحة وأراضي"]}
 async function renderDepts(){S.all=await DB.courses();const st=await DB.settings();deptNote.innerHTML=regOpenNow(st)?"":'<div class="msg err">التسجيل مغلق حالياً.</div>';deptList.innerHTML=depts().map(d=>'<button class="opt" data-d="'+d+'">'+d+'</button>').join("");deptList.querySelectorAll("button").forEach(b=>b.onclick=()=>pickDept(b.dataset.d))}
-async function chkClosed(){try{const st=await DB.settings();S.closed=!regOpenNow(st);S.sumClosed=st.sumOpen===false}catch(e){}}
+function closeText(st){try{if(st.regOpen===false||!st.regClose)return"";const t=new Date(st.regClose);if(isNaN(t.getTime())||t.getTime()<=Date.now())return"";const z={timeZone:"Africa/Cairo"};const d=new Intl.DateTimeFormat("ar-EG-u-nu-latn",{...z,weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(t);const h=new Intl.DateTimeFormat("ar-EG-u-nu-latn",{...z,hour:"numeric",minute:"2-digit",hour12:true}).format(t);return"التسجيل ينتهي يوم "+d+" الساعة "+h}catch(e){return""}}
+async function chkClosed(){try{const st=await DB.settings();S.closed=!regOpenNow(st);S.sumClosed=st.sumOpen===false;closeInfo.textContent=closeText(st)}catch(e){}}
 function pickDept(d){S.dept=d;chkClosed().then(()=>{try{updRegBtn()}catch(e){}});deptTitle.textContent=d;pMsg.innerHTML="";renderPick();S.stack.push("reg2");try{history.pushState({a:1},"")}catch(e){}show("reg2")}
 async function cancelReg(){if(!await canReg("pMsg"))return;const y=yearSel.selectedIndex+1;if(!S.courses.some(c=>c.dept==S.dept&&c.year==y))return;
  const keep=S.courses.filter(c=>!(c.dept==S.dept&&c.year==y));const old=S.courses;S.courses=keep;
